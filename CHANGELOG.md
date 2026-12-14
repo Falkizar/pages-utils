@@ -10,6 +10,14 @@ _Nothing in flight._
 
 ---
 
+## [1.2.4] — 2026-12-14
+
+### Changed
+- Peer dependency `@cloudflare/workers-types` widens from `^4` to `^4 || ^5`, so apps can move to workers-types 5 without a peer conflict.
+- Dev tooling: TypeScript 7, vitest 5, `@cloudflare/workers-types` 5. No change to the shipped source.
+
+---
+
 ## [1.2.3] — 2026-06-08
 
 ### Added

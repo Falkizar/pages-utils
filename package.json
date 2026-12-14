@@ -1,6 +1,6 @@
 {
   "name": "@falkizar/pages-utils",
-  "version": "1.2.3",
+  "version": "1.2.4",
   "description": "Cloudflare Pages Functions utilities for Falkizar apps: HTTP helpers, preview-branch write guard, build-time version metadata, version-footer renderer, hub back-link, client-side admin upgrade.",
   "type": "module",
   "private": true,
@@ -17,12 +17,12 @@
     "typecheck": "tsc --noEmit"
   },
   "peerDependencies": {
-    "@cloudflare/workers-types": "^4"
+    "@cloudflare/workers-types": "^4 || ^5"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^4.20251101.0",
+    "@cloudflare/workers-types": "^5.20261210.1",
     "@types/node": "^24.19.5",
-    "typescript": "^5.7.2",
-    "vitest": "^4.1.7"
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
   }
 }
