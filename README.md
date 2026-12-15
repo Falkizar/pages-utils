@@ -148,6 +148,8 @@ upgradeAdminFromMe({ endpoint: '/api/whoami' });         // custom endpoint
 upgradeAdminFromMe({ isAdmin: (j) => j.role === 'owner' }); // custom predicate
 ```
 
+`upgradeAdminFromMe()` also calls `refreshRelativeTimes()`, which recomputes the footer's "3h ago" labels from their `<time datetime>` timestamps. Without it, a footer rendered at Astro build time shows the build-moment times forever. Pages that skip the admin upgrade should call `refreshRelativeTimes()` from `/client` themselves.
+
 Fire-and-forget. Failures (no `/api/me`, network down, malformed JSON) are silently swallowed; the page keeps the non-admin view as the safe fallback.
 
 ## Type extension pattern

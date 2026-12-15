@@ -10,6 +10,16 @@ _Nothing in flight._
 
 ---
 
+## [1.2.5] — 2026-12-15
+
+### Fixed
+- Version footer times were frozen at build time. Apps render the footer in Astro's static build, so "committed 1m ago · deployed just now" was baked into the HTML and never changed. `renderVersionFooterHtml()` now wraps each relative time in `<time class="version__rel" datetime="<ISO>">`, and the new client helper recomputes the labels in the browser. The server-rendered text stays as the no-JS fallback.
+
+### Added
+- `refreshRelativeTimes(root?, now?)` in `/client`. `upgradeAdminFromMe()` calls it first, so apps whose Layout already runs the admin upgrade get live times with no code change; just bump the dependency.
+
+---
+
 ## [1.2.4] — 2026-12-14
 
 ### Changed

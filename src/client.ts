@@ -8,6 +8,9 @@
  * Worker context.
  */
 
+import { relativeTime } from './version';
+import { REL_TIME_CLASS } from './version-footer';
+
 export interface UpgradeAdminOptions {
   /**
    * Endpoint to fetch. Must return JSON `{ admin: boolean }` (or
@@ -49,6 +52,10 @@ export async function upgradeAdminFromMe(
   const className = opts.className ?? 'is-admin';
   const predicate = opts.isAdmin ?? defaultPredicate;
 
+  // Every Layout that renders the footer already calls this, so it's the
+  // hook that un-freezes build-time relative times with no app changes.
+  refreshRelativeTimes();
+
   try {
     const res = await fetch(endpoint, {
       credentials: 'same-origin',
@@ -71,4 +78,34 @@ export async function upgradeAdminFromMe(
 
 function defaultPredicate(json: unknown): boolean {
   return !!(json && typeof json === 'object' && (json as Record<string, unknown>).admin);
+}
+
+/**
+ * Recompute the version footer's relative times ("3h ago") from each
+ * `<time class="version__rel" datetime>` element's real timestamp.
+ *
+ * Needed because Astro renders the footer at build time, which freezes
+ * the labels at the build moment. `upgradeAdminFromMe()` calls this for
+ * you; call it directly on pages that don't run the admin upgrade.
+ *
+ * Returns how many labels were updated. Never throws.
+ */
+export function refreshRelativeTimes(
+  root: ParentNode | undefined = typeof document === 'undefined' ? undefined : document,
+  now: Date = new Date(),
+): number {
+  if (!root || typeof root.querySelectorAll !== 'function') return 0;
+  let updated = 0;
+  try {
+    root.querySelectorAll(`time.${REL_TIME_CLASS}[datetime]`).forEach((el) => {
+      const iso = el.getAttribute('datetime');
+      const label = relativeTime(iso, now);
+      if (label === 'unknown') return; // keep the server-rendered text
+      el.textContent = label;
+      updated++;
+    });
+  } catch {
+    // Progressive enhancement: a stale label beats a broken page.
+  }
+  return updated;
 }

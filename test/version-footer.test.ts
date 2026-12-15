@@ -175,3 +175,29 @@ describe('VERSION_FOOTER_CSS', () => {
     expect(VERSION_FOOTER_CSS).toContain('.version .admin-only { display: none; }');
   });
 });
+
+describe('renderVersionFooterHtml — live relative times', () => {
+  // Regression: Astro renders the footer at build time, which froze the
+  // labels at "committed 1m ago · deployed just now" forever. The real
+  // timestamps must ride along so the client can recompute them.
+  it('wraps commit and build times in <time datetime> carrying the real ISO', () => {
+    const html = renderVersionFooterHtml(mkVersion());
+    expect(html).toContain(
+      'committed <time class="version__rel" datetime="2026-06-01T12:00:00Z">',
+    );
+    expect(html).toContain(
+      'deployed <time class="version__rel" datetime="2026-06-01T12:05:00Z">',
+    );
+  });
+
+  it('renders plain "unknown" (no <time>) when commitTime is null', () => {
+    const html = renderVersionFooterHtml(mkVersion({ commitTime: null }));
+    expect(html).toContain('committed unknown');
+    expect(html.match(/<time /g)).toHaveLength(1); // only the build time
+  });
+
+  it('escapes the datetime attribute', () => {
+    const html = renderVersionFooterHtml(mkVersion({ buildTime: '2026-06-01T12:05:00Z"><x' }));
+    expect(html).not.toContain('"><x');
+  });
+});

@@ -6,7 +6,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { upgradeAdminFromMe } from '../src/client';
+import { upgradeAdminFromMe, refreshRelativeTimes } from '../src/client';
 
 // Minimal stand-ins. Each test resets them via beforeEach.
 type ClassListStub = {
@@ -112,5 +112,54 @@ describe('upgradeAdminFromMe', () => {
       '/api/me',
       expect.objectContaining({ signal: controller.signal }),
     );
+  });
+});
+
+describe('refreshRelativeTimes', () => {
+  type FakeTime = { getAttribute: (n: string) => string | null; textContent: string };
+  function mkRoot(times: FakeTime[]) {
+    return {
+      querySelectorAll: vi.fn((sel: string) => {
+        expect(sel).toBe('time.version__rel[datetime]');
+        return times;
+      }),
+    } as unknown as ParentNode;
+  }
+  const mkTime = (iso: string | null, text = 'just now'): FakeTime => ({
+    getAttribute: () => iso,
+    textContent: text,
+  });
+
+  it('recomputes frozen build-time labels against the current time', () => {
+    const commit = mkTime('2026-06-01T12:00:00Z', '1m ago');
+    const build = mkTime('2026-06-01T12:01:00Z', 'just now');
+    const now = new Date('2026-06-01T15:01:00Z');
+    expect(refreshRelativeTimes(mkRoot([commit, build]), now)).toBe(2);
+    expect(commit.textContent).toBe('3h ago');
+    expect(build.textContent).toBe('3h ago');
+  });
+
+  it('keeps the server-rendered text when the datetime is unparseable', () => {
+    const bad = mkTime('not-a-date', '5m ago');
+    expect(refreshRelativeTimes(mkRoot([bad]), new Date())).toBe(0);
+    expect(bad.textContent).toBe('5m ago');
+  });
+
+  it('is a no-op without a usable root (SSR / Worker context)', () => {
+    expect(refreshRelativeTimes(undefined)).toBe(0);
+    expect(refreshRelativeTimes({} as ParentNode)).toBe(0);
+  });
+
+  it('never throws if the DOM query does', () => {
+    const root = { querySelectorAll: () => { throw new Error('boom'); } } as unknown as ParentNode;
+    expect(refreshRelativeTimes(root)).toBe(0);
+  });
+
+  it('upgradeAdminFromMe refreshes the footer times too (no app changes needed)', async () => {
+    const t = mkTime(new Date(Date.now() - 2 * 3600_000).toISOString(), 'just now');
+    (globalThis as any).document.querySelectorAll = () => [t];
+    (globalThis as any).fetch = vi.fn().mockResolvedValue({ ok: false });
+    await upgradeAdminFromMe();
+    expect(t.textContent).toBe('2h ago');
   });
 });
