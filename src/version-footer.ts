@@ -15,6 +15,8 @@
  * The unified pattern, picking the strengths of all three:
  *
  *   1. **Render at build time** (Astro static build, no flicker). The
+ *      relative times ("3h ago") are frozen at build, so each is a
+ *      `<time datetime>` that `refreshRelativeTimes()` recomputes on load. The
  *      HTML contains BOTH the plain-text SHA (visible to non-admins)
  *      AND a GitHub commit link (admin-only). Hidden via CSS based on
  *      a `body.is-admin` class.
@@ -71,8 +73,8 @@ export interface RenderVersionFooterOptions {
  *       <span class="non-admin-only">abc1234</span>
  *       <a class="admin-only" href="https://github.com/.../commit/abc..." target="_blank" rel="noopener">abc1234</a>
  *     </span>
- *     · <span title="..">committed 3h ago</span>
- *     · <span title="..">deployed just now</span>
+ *     · <span title="..">committed <time class="version__rel" datetime="..">3h ago</time></span>
+ *     · <span title="..">deployed <time class="version__rel" datetime="..">just now</time></span>
  *     [optional branch suffix]
  *     <div class="version__deps">deps: ...</div>
  *   </footer>
@@ -108,11 +110,28 @@ export function renderVersionFooterHtml(
 
   return `<footer class="version">
       <span class="version__commit" title="${escapeAttr(commitTitle)}">${commitInner}</span>
-      · <span title="${escapeAttr(commitTitle)}">committed ${escapeHtml(commitRel)}</span>
-      · <span title="${escapeAttr(buildTitle)}">deployed ${escapeHtml(buildRel)}</span>${branchSuffix}
+      · <span title="${escapeAttr(commitTitle)}">committed ${relTimeHtml(v.commitTime, commitRel)}</span>
+      · <span title="${escapeAttr(buildTitle)}">deployed ${relTimeHtml(v.buildTime, buildRel)}</span>${branchSuffix}
       ${depsLine}
     </footer>`;
 }
+
+/**
+ * Wrap a relative-time label in `<time class="version__rel" datetime>`.
+ *
+ * When the footer is rendered at Astro build time, the label is frozen at
+ * the build moment ("committed 1m ago · deployed just now", forever). The
+ * `datetime` attribute carries the real timestamp so `refreshRelativeTimes()`
+ * (from `/client`, also run by `upgradeAdminFromMe()`) can recompute the
+ * label in the browser. The server-rendered text stays as the no-JS fallback.
+ */
+function relTimeHtml(iso: string | null, label: string): string {
+  if (!iso || Number.isNaN(new Date(iso).getTime())) return escapeHtml(label);
+  return `<time class="${REL_TIME_CLASS}" datetime="${escapeAttr(iso)}">${escapeHtml(label)}</time>`;
+}
+
+/** Class on the footer's relative-time `<time>` elements. */
+export const REL_TIME_CLASS = 'version__rel';
 
 function buildCommitInner(
   v: AppVersion,
